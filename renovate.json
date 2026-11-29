@@ -3,7 +3,5 @@
   "extends": [
     "github>jay-withers/renovate"
   ],
-  "autoApprove": true,
-  "regexManagers": [
-  ]
+  "autoApprove": true
 }

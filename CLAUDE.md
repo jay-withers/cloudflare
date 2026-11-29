@@ -118,3 +118,11 @@ environment's included, and the provider has no token.
 Managed by [jay-withers/github-repos](https://github.com/jay-withers/github-repos)'s
 `var.repos` (ruleset, required checks) and `state_consumers` (identity, state
 container, `dev` environment variables).
+
+## Decisions not to re-litigate
+
+Changes considered and declined, one line each: what, why not, and what
+would change the answer. Reviews read this first, so they don't propose
+them again.
+
+- None yet.
