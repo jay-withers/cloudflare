@@ -1,10 +1,6 @@
-# Every DNS record in the zone. Anything Cloudflare writes for itself (a
-# tunnel's public hostname, say) must stay out of here, or the two will fight
-# over it.
-#
-# Names are written in full (Cloudflare reports them that way, so a relative
-# name would plan a change every time) and TXT values get the quotes
-# Cloudflare stores them with, for the same reason.
+# Anything Cloudflare writes for itself (a tunnel's hostname) must stay out of
+# here, or the two will fight over it. Names are written in full and TXT values
+# quoted, as Cloudflare reports them, or every plan shows a change.
 resource "cloudflare_dns_record" "this" {
   for_each = local.records
 

@@ -1,5 +1,3 @@
-# How app_domains, resend_domains and records expand into records, against a
-# mocked provider: no Cloudflare token or Azure auth needed.
 mock_provider "cloudflare" {
   mock_data "cloudflare_zone" {
     defaults = {

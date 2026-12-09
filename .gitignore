@@ -1,20 +1,13 @@
-# Local .terraform directories
 **/.terraform/*
 
-# .tfstate files
 *.tfstate
 *.tfstate.*
 
-# Crash log files
 crash.log
 crash.*.log
 
-# *.tfvars files are committed intentionally (dev/stg/prd environment inputs —
-# see terraform/examples/basic/*.tfvars). Do not put secrets in them; use Azure
-# Key Vault, GitHub Actions secrets, or ARM_* environment variables instead.
-# gitleaks (pre-commit and CI) scans every commit as a backstop.
+# *.tfvars are committed on purpose: keep secrets out of them.
 
-# CLI configuration and override files
 .terraformrc
 terraform.rc
 override.tf
@@ -22,12 +15,9 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 
-# Saved plan output
 *.tfplan
 
-# macOS finder metadata
 .DS_Store
 **/.DS_Store
 
-# Local secrets (CLOUDFLARE_API_TOKEN), copied from .env.example. Never commit.
 .env

@@ -1,16 +1,13 @@
 zone_name = "jaywithers.uk"
 
-# Encrypted off-Azure copies of the apps' documents (main.r2.tf).
 backup_bucket_name = "jw-app-backups"
 
-# cae-platform-dev's default domain and custom domain verification ID
-# (azure-container-apps). Copied rather than looked up: this root's identity
-# has no Azure access beyond its own state.
+# Copied rather than looked up: this root's identity has no Azure access
+# beyond its own state.
 container_apps_default_domain = "bravesand-91aa0544.northeurope.azurecontainerapps.io"
 custom_domain_verification_id = "E64EA34AC0738227E2A071883B066A3FE3D894DBF273542D6C7F2CDC801131EA"
 
-# Subdomain => container app. Each needs its own custom domain and managed
-# certificate in its app repo; these are only the DNS half.
+# Each also needs a custom domain and certificate in its app repo.
 app_domains = {
   career        = "ca-career-dev"
   finances      = "ca-finances-dev"
@@ -20,8 +17,6 @@ app_domains = {
   support       = "ca-supportagent-dev"
 }
 
-# Each one is also a verified domain in the Resend dashboard, which shows the
-# DKIM value when the domain is added there.
 resend_domains = {
   "@" = {
     dkim = "p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCuoAicJE3xaZAzC5zyN7Dl4AO0augGXtbL6s3AiAKzDG+xNhM3EDhA4d98eCN0+LuPieDylq6z81f1SR5hcCX0VnyCxS42QzLtCQ7MyU5rOEanKeKYuMsrA7BiiJKklEnWOO0+gPEgn0fnHqqvZTiK6KgqFV1rVIZ2f0rxHfApCwIDAQAB"
@@ -42,13 +37,9 @@ resend_domains = {
   }
 }
 
-# Anything the three inputs above don't generate.
 records = {
-  # Proves jaywithers.uk to Google: it is what makes the Cloud Identity
-  # directory behind the GCP organization (gcp-landingzone) ours, and it
-  # verifies the domain for Search Console, which Cloud Run domain mappings
-  # need. Removing it would eventually unverify both. Added in the dashboard
-  # on 2026-11-22 and adopted through locals.imports.tf (applied 2026-11-23).
+  # Verifies the domain for Cloud Identity and Search Console (Cloud Run
+  # domain mappings need it). Removing it eventually unverifies both.
   "TXT @ google-site-verification" = {
     type    = "TXT"
     name    = "@"
