@@ -1,13 +1,5 @@
 #!/usr/bin/env bash
-# Lists every DNS record in the zone as Cloudflare has it, one tab-separated
-# line each: id, type, name, content, ttl, proxied, priority, comment.
-# Compare it with terraform/environments/dev.tfvars to find a record made in
-# the dashboard and never brought in (adopt it through local.adopt in
-# terraform/locals.imports.tf, which looks the ID up itself).
-#
-# Reads CLOUDFLARE_API_TOKEN from .env (gitignored, see .env.example) unless
-# it is already in the environment. The token is sent only as a request
-# header, never echoed.
+# Prints every record in the zone, to spot ones made in the dashboard.
 set -euo pipefail
 
 repo_root=$(git rev-parse --show-toplevel)

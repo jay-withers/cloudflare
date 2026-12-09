@@ -2,8 +2,7 @@ locals {
   # `career` -> `.career`, `@` -> "", for building names under a subdomain.
   resend_suffix = { for k, _ in var.resend_domains : k => k == "@" ? "" : ".${k}" }
 
-  # Every record, keyed by `<TYPE> <name>` so a key reads like the record and
-  # two types on one name never collide. Names are relative to the zone.
+  # Keyed `<TYPE> <name>` so two types on one name never collide.
   records = merge(
     merge([for sub, app in var.app_domains : {
       "CNAME ${sub}" = {

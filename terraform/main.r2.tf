@@ -1,17 +1,6 @@
-# Off-Azure backups of the apps' documents (finances, gym-log, career). Each
-# app's scheduled backup writes an age-encrypted copy to `daily/<repo>/`, plus
-# one a month to `monthly/<repo>/`. The lifecycle below is the whole retention
-# policy: nothing else deletes from this bucket.
-#
-# R2 is account-level, so the provider token needs Account·Workers R2
-# Storage·Edit on top of its zone permissions, and R2 must already be turned
-# on for the account (a dashboard step that asks for a payment method). The
-# jurisdiction pins the objects to the EU; it cannot be changed once the
-# bucket exists.
-#
-# prevent_destroy: anything that would replace the bucket (a new name, a new
-# jurisdiction) fails the plan instead of reaching apply. R2 also refuses to
-# delete a bucket that still holds objects.
+# The lifecycle below is the whole retention policy: nothing else deletes from
+# this bucket. The jurisdiction can't be changed once the bucket exists, so
+# prevent_destroy fails a plan that would replace it.
 resource "cloudflare_r2_bucket" "backups" {
   account_id    = local.account_id
   name          = var.backup_bucket_name

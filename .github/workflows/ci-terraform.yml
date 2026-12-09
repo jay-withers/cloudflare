@@ -1,8 +1,5 @@
 name: ci-terraform
 
-# Terraform CI. `validate` (and the mocked-provider tests) come from the shared
-# terraform.yml; `plan` from the shared terraform-deploy.yml, which comments
-# the plan on the PR. Only `dev` exists: there is one zone.
 on:
   pull_request:
     branches: [main]
@@ -11,8 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  # Credential-free init, validate and terraform test (mocked provider).
-  # pull-requests: read is what the shared workflow's own path filter needs.
+  # pull-requests: read is for the shared workflow's path filter.
   terraform:
     permissions:
       contents: read
@@ -21,13 +17,7 @@ jobs:
     with:
       test-directories: '["terraform"]'
 
-  # Plans dev against the live zone, through the same shared workflow and
-  # environment cd-terraform applies with. Two credentials, both from the
-  # `dev` GitHub environment: Azure OIDC for the state backend only (the
-  # identity is state-only, see github-repos' state_consumers), and the
-  # CLOUDFLARE_API_TOKEN secret for the provider. `secrets: inherit` is what
-  # lets the called job see that secret; without it the provider runs with no
-  # token and the plan fails.
+  # Without `secrets: inherit` the provider gets no token and the plan fails.
   plan:
     needs: terraform
     if: needs.terraform.outputs.changed == 'true'
@@ -40,9 +30,8 @@ jobs:
     with:
       environment: dev
 
-  # Required status check for the plan job: the shared workflow's own gate
-  # ("terraform / Terraform") covers only what runs inside it. Skipped counts
-  # as success, so a pull request touching no Terraform passes.
+  # The shared workflow's gate doesn't cover this plan job, so this is the
+  # required check for it. Skipped counts as success.
   terraform-plan:
     needs: plan
     if: always()

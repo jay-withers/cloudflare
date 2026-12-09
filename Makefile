@@ -31,12 +31,9 @@ test: ## terraform test (mocked provider, no credentials)
 	terraform -chdir=$(TF_DIR) init -backend=false -input=false
 	terraform -chdir=$(TF_DIR) test
 
-# The token comes from .env; it is exported for terraform only, never echoed.
 plan: init ## terraform plan (ENV=dev; CLOUDFLARE_API_TOKEN from .env)
 	@set -a; [ -f .env ] && . ./.env; set +a; \
 		terraform -chdir=$(TF_DIR) plan -var-file=environments/$(ENV).tfvars
-
-# There is no apply target: cd-terraform applies, from the Actions tab.
 
 inventory: ## List every record in the zone as Cloudflare has it (CLOUDFLARE_API_TOKEN from .env)
 	@scripts/inventory.sh

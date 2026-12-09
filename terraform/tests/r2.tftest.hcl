@@ -1,4 +1,3 @@
-# The backup bucket and its retention, against a mocked provider.
 mock_provider "cloudflare" {
   mock_data "cloudflare_zone" {
     defaults = {

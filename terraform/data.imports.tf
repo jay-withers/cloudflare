@@ -1,7 +1,4 @@
-# The dashboard copy of each record in local.adopt. Matched on exact content
-# as well as name and type, because several records can share a name (the
-# apex, especially), and quoted the way main.tf writes a TXT value, which is
-# how Cloudflare stores it.
+# Matched on content too, since several records can share a name (the apex).
 data "cloudflare_dns_records" "adopt" {
   for_each = local.adopt
 
