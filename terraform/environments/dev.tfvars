@@ -38,6 +38,13 @@ resend_domains = {
 }
 
 records = {
+  # health runs on Cloud Run. This replaces the CNAME app_domains would give it;
+  # its asuid TXT stays so Azure can take the name back until it's torn down.
+  "CNAME health" = {
+    type    = "CNAME"
+    name    = "health"
+    content = "ghs.googlehosted.com"
+  }
   # Verifies the domain for Cloud Identity and Search Console (Cloud Run
   # domain mappings need it). Removing it eventually unverifies both.
   "TXT @ google-site-verification" = {
