@@ -11,7 +11,6 @@ custom_domain_verification_id = "E64EA34AC0738227E2A071883B066A3FE3D894DBF273542
 app_domains = {
   career        = "ca-career-dev"
   finances      = "ca-finances-dev"
-  health        = "ca-gymlog-dev"
   marketagent   = "ca-marketagent-dev-dashboard"
   observability = "ca-observability-dev"
   support       = "ca-supportagent-dev"
@@ -38,8 +37,7 @@ resend_domains = {
 }
 
 records = {
-  # health runs on Cloud Run. This replaces the CNAME app_domains would give it;
-  # its asuid TXT stays so Azure can take the name back until it's torn down.
+  # health runs on Cloud Run.
   "CNAME health" = {
     type    = "CNAME"
     name    = "health"

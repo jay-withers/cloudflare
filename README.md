@@ -10,10 +10,8 @@ The zone's own settings stay manual in the dashboard.
 What it manages today (`terraform/environments/dev.tfvars`):
 
 - **App custom domains** on the shared Container Apps environment:
-  `career`, `finances`, `health`, `marketagent`, `observability`
-  and `support`.
-  `health` has moved to Cloud Run: its CNAME is overridden in `records` to
-  `ghs.googlehosted.com`.
+  `career`, `finances`, `marketagent`, `observability` and `support`.
+  `health` runs on Cloud Run, so its CNAME is a plain entry in `records`.
 - **Resend sending domains:** the apex, `career`, `finances`, `health` and
   `send`.
 - **The `jw-app-backups` R2 bucket** (below).
