@@ -11,7 +11,8 @@ What it manages today (`terraform/environments/dev.tfvars`):
 
 - **App custom domains** on the shared Container Apps environment:
   `career`, `finances`, `marketagent`, `observability` and `support`.
-  `health` runs on Cloud Run, so its CNAME is a plain entry in `records`.
+  `health` and `observability-gcp` point at Cloud Run, so their CNAMEs are plain
+  entries in `records`.
 - **Resend sending domains:** the apex, `career`, `finances`, `health` and
   `send`.
 - **The `jw-app-backups` R2 bucket** (below).
