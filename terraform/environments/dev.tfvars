@@ -37,10 +37,15 @@ resend_domains = {
 }
 
 records = {
-  # health runs on Cloud Run.
+  # health and gcp-observability run on Cloud Run.
   "CNAME health" = {
     type    = "CNAME"
     name    = "health"
+    content = "ghs.googlehosted.com"
+  }
+  "CNAME observability-gcp" = {
+    type    = "CNAME"
+    name    = "observability-gcp"
     content = "ghs.googlehosted.com"
   }
   # Verifies the domain for Cloud Identity and Search Console (Cloud Run
