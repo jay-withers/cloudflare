@@ -4,13 +4,12 @@ backup_bucket_name = "jw-app-backups"
 
 # Copied rather than looked up: this root's identity has no Azure access
 # beyond its own state.
-container_apps_default_domain = "bravesand-91aa0544.northeurope.azurecontainerapps.io"
-custom_domain_verification_id = "E64EA34AC0738227E2A071883B066A3FE3D894DBF273542D6C7F2CDC801131EA"
+container_apps_default_domain = "grayglacier-a8990ed5.northeurope.azurecontainerapps.io"
+custom_domain_verification_id = "B20B859F5DF077AF458A0B8D5606397C4D84E241792A59395F6A85F2E29E55A9"
 
 # Each also needs a custom domain and certificate in its app repo.
 app_domains = {
   career        = "ca-career-dev"
-  finances      = "ca-finances-dev"
   marketagent   = "ca-marketagent-dev-dashboard"
   observability = "ca-observability-dev"
   support       = "ca-supportagent-dev"
@@ -37,6 +36,17 @@ resend_domains = {
 }
 
 records = {
+  # finances stays on the old environment until it moves to Cloud Run.
+  "CNAME finances" = {
+    type    = "CNAME"
+    name    = "finances"
+    content = "ca-finances-dev.bravesand-91aa0544.northeurope.azurecontainerapps.io"
+  }
+  "TXT asuid.finances" = {
+    type    = "TXT"
+    name    = "asuid.finances"
+    content = "E64EA34AC0738227E2A071883B066A3FE3D894DBF273542D6C7F2CDC801131EA"
+  }
   # health and gcp-observability run on Cloud Run.
   "CNAME health" = {
     type    = "CNAME"
