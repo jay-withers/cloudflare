@@ -68,7 +68,7 @@ make test               # terraform test against a mocked provider, no credentia
 make lint               # every pre-commit hook (fmt, docs, tflint, checkov, layout)
 
 cp .env.example .env    # then paste a token into CLOUDFLARE_API_TOKEN
-az login                # the state backend is Azure storage (sttfsharedjw/cloudflare)
+az login                # the state backend is Azure storage (sttfsharedjw2/cloudflare)
 make plan
 make inventory          # every record in the zone, as Cloudflare has it
 ```
