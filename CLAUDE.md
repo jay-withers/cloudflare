@@ -59,7 +59,7 @@ Azure module, its example and its stg/prd environments are gone, and
 
 ## Auth
 
-- **State:** the `azurerm` backend in `sttfsharedjw`, container `cloudflare`.
+- **State:** the `azurerm` backend in `sttfsharedjw2`, container `cloudflare`.
   github-repos creates the container and a state-only identity federated to
   this repo's `dev` environment. Locally, `az login`.
 - **Cloudflare:** `CLOUDFLARE_API_TOKEN`, a token with Zone·DNS·Edit and

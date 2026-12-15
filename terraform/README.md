@@ -3,7 +3,7 @@
 The root configuration: one `cloudflare_dns_record` per entry in
 `local.records`, built from `app_domains`, `resend_domains` and `records` in
 `environments/dev.tfvars`, plus the `jw-app-backups` R2 bucket and its
-retention (`main.r2.tf`). State is in the shared `sttfsharedjw` account, in
+retention (`main.r2.tf`). State is in the shared `sttfsharedjw2` account, in
 the `cloudflare` container (`backends/dev.hcl`). See the repo README for how
 to add a record.
 
