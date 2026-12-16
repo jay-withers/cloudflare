@@ -36,18 +36,12 @@ resend_domains = {
 }
 
 records = {
-  # finances stays on the old environment until it moves to Cloud Run.
+  # finances, health and gcp-observability run on Cloud Run.
   "CNAME finances" = {
     type    = "CNAME"
     name    = "finances"
-    content = "ca-finances-dev.bravesand-91aa0544.northeurope.azurecontainerapps.io"
+    content = "ghs.googlehosted.com"
   }
-  "TXT asuid.finances" = {
-    type    = "TXT"
-    name    = "asuid.finances"
-    content = "E64EA34AC0738227E2A071883B066A3FE3D894DBF273542D6C7F2CDC801131EA"
-  }
-  # health and gcp-observability run on Cloud Run.
   "CNAME health" = {
     type    = "CNAME"
     name    = "health"
