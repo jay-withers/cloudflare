@@ -39,9 +39,10 @@ for a payment method; this usage stays inside the free tier) and add
 
 ## Adding a record
 
-Edit `terraform/environments/dev.tfvars` and open a PR. The PR plan shows the
-change; once it merges, cd-terraform opens a `terraform-pending` issue, and
-**Actions → cd-terraform → Run workflow** applies it.
+Edit `terraform/environments/dev.tfvars` and open a PR. Read the plan on the
+PR: merging applies it. A plan that deletes or replaces a record applies nothing
+and opens a `terraform-pending` issue, and **Actions → cd-terraform → Run
+workflow** applies it.
 
 - **An app's custom domain:** one line in `app_domains`,
   `subdomain = "<container app name>"`. That gives the CNAME and the `asuid`
@@ -91,8 +92,9 @@ Each workflow is a thin caller of a shared one in
 - **ci-pre-commit** and **ci-terraform** on PRs: every hook, then validate,
   `terraform test` and a real plan of dev commented on the PR.
 - **ci-codeql** scans the workflows.
-- **cd-terraform** plans on merge and opens the `terraform-pending` issue;
-  running it from the Actions tab applies.
+- **cd-terraform** applies on merge. A plan that deletes or replaces anything
+  opens a `terraform-pending` issue instead, and running it from the Actions
+  tab applies it.
 - **cd-tag** tags a semver release on every merge to `main`.
 - **manual-terraform-unlock** releases a stuck state lock: run it by hand
   with the lock ID from an "Error acquiring the state lock" message.
