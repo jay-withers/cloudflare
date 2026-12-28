@@ -106,9 +106,9 @@ environment's included, and the provider has no token.
   tests), then a
   real plan of dev commented on the PR, behind the always-reporting
   `terraform-plan` gate.
-- **cd-terraform**: plans dev on merges touching Terraform and opens a
-  `terraform-pending` issue if it has changes; **Actions → cd-terraform → Run
-  workflow** applies that plan.
+- **cd-terraform**: applies dev on merges touching Terraform, unless the plan
+  deletes or replaces anything. That opens a `terraform-pending` issue, and
+  **Actions → cd-terraform → Run workflow** applies it.
 - **schedule-drift**: nightly plan with `drift: true`, recorded as an
   `OpsEvents_CL` row once github-repos gives this repo `send_events`.
 - **cd-tag**: semver tag on every merge to `main`.
