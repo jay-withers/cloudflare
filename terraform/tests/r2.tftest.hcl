@@ -50,6 +50,43 @@ run "daily_and_monthly_expire_on_their_own_clocks" {
   }
 }
 
+run "locks_only_the_listed_apps_and_ends_before_expiry" {
+  command = plan
+
+  variables {
+    locked_backup_apps = ["health"]
+  }
+
+  assert {
+    condition = {
+      for r in cloudflare_r2_bucket_lock.backups.rules :
+      r.prefix => r.condition.max_age_seconds
+      } == {
+      "daily/health/"   = 29 * 86400
+      "monthly/health/" = 364 * 86400
+    }
+    error_message = "health's copies should be locked until the day before they expire, and no other app's."
+  }
+  assert {
+    condition     = alltrue([for r in cloudflare_r2_bucket_lock.backups.rules : r.enabled && r.condition.type == "Age"])
+    error_message = "Every lock should be enabled and last a set time."
+  }
+  assert {
+    condition     = cloudflare_r2_bucket_lock.backups.jurisdiction == "eu"
+    error_message = "Without the bucket's jurisdiction the lock is looked for on another bucket."
+  }
+}
+
+run "locked_app_is_one_folder" {
+  command = plan
+
+  variables {
+    locked_backup_apps = ["health/"]
+  }
+
+  expect_failures = [var.locked_backup_apps]
+}
+
 run "monthly_must_outlive_daily" {
   command = plan
 

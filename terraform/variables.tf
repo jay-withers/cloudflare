@@ -90,6 +90,17 @@ variable "backup_monthly_retention_days" {
   }
 }
 
+variable "locked_backup_apps" {
+  description = "Apps whose backups can't be deleted or overwritten until the day before they expire. Each is its folder under `daily/` and `monthly/`."
+  type        = set(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for app in var.locked_backup_apps : can(regex("^[a-z0-9][a-z0-9-]*$", app))])
+    error_message = "Each app is one folder name: lowercase letters, digits and hyphens, no slash."
+  }
+}
+
 variable "adopt" {
   description = "Keys of records (as in `records`, `<TYPE> <name>`) made in the dashboard and not yet in state, for the plan to import rather than create. Empty it once the apply has run."
   type        = list(string)
