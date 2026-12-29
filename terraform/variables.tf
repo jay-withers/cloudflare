@@ -106,3 +106,30 @@ variable "adopt" {
   type        = list(string)
   default     = []
 }
+
+variable "health_failover" {
+  description = <<-DESCRIPTION
+    The Worker that sends people to health on Google, or to its Azure standby
+    when Google is down. `control_subdomain` is its own API, and
+    `public_subdomain` is passed on to the active side. `google_origin` is
+    `https://<host>`, with no path. `azure_app` is a container app on the
+    shared environment. `email_from` sends the alerts.
+  DESCRIPTION
+  type = object({
+    control_subdomain = string
+    public_subdomain  = string
+    google_origin     = string
+    azure_app         = string
+    email_from        = string
+  })
+
+  validation {
+    condition     = can(regex("^https://[a-z0-9.-]+$", var.health_failover.google_origin))
+    error_message = "google_origin is https:// and a host name, with no path or trailing slash."
+  }
+
+  validation {
+    condition     = var.health_failover.control_subdomain != var.health_failover.public_subdomain
+    error_message = "The control and public hosts must differ, or the API would hide the app."
+  }
+}

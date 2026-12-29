@@ -12,6 +12,13 @@ variables {
   container_apps_default_domain = "env-1234.northeurope.azurecontainerapps.io"
   custom_domain_verification_id = "ABC123"
   backup_bucket_name            = "test-backups"
+  health_failover = {
+    control_subdomain = "failover"
+    public_subdomain  = "next"
+    google_origin     = "https://google.example.net"
+    azure_app         = "ca-health"
+    email_from        = "failover <failover@example.com>"
+  }
 }
 
 run "bucket_is_in_the_eu_on_the_zones_account" {

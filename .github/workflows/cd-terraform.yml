@@ -8,6 +8,9 @@ on:
     branches: [main]
     paths:
       - "terraform/**"
+      # Never uploaded, so a development dependency's bump doesn't apply.
+      - "!terraform/workers/health-failover/tests/**"
+      - "!terraform/workers/health-failover/package*.json"
       - "mise.toml"
       - ".github/workflows/cd-terraform.yml"
   workflow_dispatch:

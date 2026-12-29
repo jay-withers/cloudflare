@@ -1,0 +1,19 @@
+name: ci-node
+
+# The failover Worker's tests, reported as `test / Test`. Not path filtered on purpose.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: jay-withers/workflows/.github/workflows/node.yml@d35a9bf19743a722fe716475c3eded689e502e41 # v1.51.2
+    with:
+      working-directory: terraform/workers/health-failover
+      coverage: true
+      # Both the total and the PR's changed lines must meet the floor.
+      coverage-min: "90"
+      diff-coverage: "90"

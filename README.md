@@ -3,7 +3,8 @@
 Terraform for the DNS records in the `jaywithers.uk` Cloudflare zone: every
 app's custom-domain CNAME and `asuid` TXT, and every Resend sending domain's
 records. Until this repo existed they were all made by hand in the dashboard.
-It also holds the R2 bucket for the apps' encrypted off-Azure backups.
+It also holds the R2 bucket for the apps' encrypted off-Azure backups, and the
+Worker that moves health to its Azure standby when Google is down.
 
 The zone's own settings stay manual in the dashboard.
 
@@ -16,6 +17,8 @@ What it manages today (`terraform/environments/dev.tfvars`):
 - **Resend sending domains:** the apex, `career`, `finances`, `health` and
   `send`.
 - **The `jw-app-backups` R2 bucket** (below).
+- **The `health-failover` Worker** (below) and its two host names, which
+  Cloudflare makes DNS records for itself.
 
 ## First-time setup
 
@@ -23,7 +26,7 @@ Tools come from mise ([toolchain](https://github.com/jay-withers/toolchain)
 sets a machine up once). Then:
 
 ```bash
-make install            # mise install + pre-commit and commit-msg hooks
+make install            # mise install, the git hooks and the Worker's npm packages
 ```
 
 ## Backup bucket
@@ -40,6 +43,86 @@ expire, nothing can delete or overwrite them. New copies are unaffected.
 Before the first apply, turn R2 on for the account in the dashboard (it asks
 for a payment method; this usage stays inside the free tier) and add
 **Account · Workers R2 Storage · Edit** to the token below.
+
+## health's failover Worker
+
+health runs on Google Cloud Run, with a standby on Azure Container Apps. The
+Worker in `terraform/workers/health-failover/` passes people on to the active
+side and is the only thing that knows which that is.
+
+- **Each minute** it asks Google's `/ready`. After 3 failures in a row it asks
+  the standby's `/takeover`, and moves to Azure only if that says it is ready.
+  It never moves back by itself.
+- **It emails** when it moves, and once an outage if the standby isn't ready.
+- **While the active side can't be reached** people get a short page saying a
+  save may not have gone through. The Worker never repeats a request.
+- **It changes only two things** it passes on: a redirect to the active side's own
+  address, and an `Origin` naming the public one.
+
+| Host | What it is |
+| --- | --- |
+| `health-failover.jaywithers.uk` | The API below, health's `FAILOVER_URL` |
+| `health-next.jaywithers.uk` | Whichever side is active. A temporary name until `health.jaywithers.uk` moves here |
+
+| Request | What it does |
+| --- | --- |
+| `GET /status` | `active` and `frozen`. With the token, also `failures`, `drill`, `since` and `email_waiting` |
+| `POST /freeze` | Tells health to refuse saves, and stops the Worker moving by itself until the next `activate`. On Google it also ends a drill |
+| `POST /activate` | `{"side": "google"}` or `"azure"`: sends people there, unfreezes and ends a drill |
+| `POST /drill` | Treats Google as down until the next `activate`. Refused (409) while saves are frozen on Google |
+
+### Setting it up
+
+1. Before the merge that creates it, add **Account · Workers Scripts · Edit** and
+   **Zone · Workers Routes · Edit** to the token below.
+2. After the first apply, open **Workers & Pages → health-failover → Settings →
+   Variables and Secrets** and add these with the type **Secret**. Later applies
+   keep them.
+
+   | Secret | Value |
+   | --- | --- |
+   | `ADMIN_TOKEN` | At least 32 random characters, e.g. `openssl rand -hex 32`. The same value as health's `FAILOVER-ADMIN-TOKEN` |
+   | `RESEND_API_KEY` | A Resend key that may send from `health.jaywithers.uk` |
+   | `ALERT_EMAIL_TO` | Where the alerts go |
+
+Until `ADMIN_TOKEN` is set, every `POST` answers 503. Without the other two it
+still moves, and keeps the email until they are set.
+
+### Drilling and moving by hand
+
+`read` keeps the token out of your shell history, and `-H @-` out of the
+process list:
+
+```bash
+read -rs TOKEN      # paste ADMIN_TOKEN, then Enter
+failover() { curl -sS -H @- "https://health-failover.jaywithers.uk/$1" "${@:2}" <<<"Authorization: Bearer $TOKEN"; echo; }
+
+failover status
+failover drill -X POST
+failover activate --json '{"side": "google"}'
+unset TOKEN
+```
+
+A drill moves only once the standby says it is ready, which needs health's
+`FAILOVER_URL` set on the standby. Until it moves, `health-next` shows the
+trouble page. Sign in there with the passcode: the other sign-ins return to
+health's own address.
+
+If anything was saved on Azure, go back with health's `health-failback` job,
+which copies it to Google first. A bare `activate` leaves it behind.
+
+### Turning it off
+
+- **Stop it moving, now:** delete the cron trigger under **Settings → Trigger
+  events** in the dashboard. People still reach the active side. Any merge that
+  applies puts the trigger back, so also disable **Actions → cd-terraform** (its
+  **⋯** menu) until the problem is fixed.
+- **Remove it:** make Google active first, since the Worker's memory of which
+  side is active goes with it. Then delete `main.failover.tf` and what only it
+  uses. The Worker's `prevent_destroy` stops a plan that would replace it, but
+  goes with the file. The plan deletes things, so it waits for a run by hand.
+
+Google's side always answers at its own `run.app` address too.
 
 ## Adding a record
 
@@ -69,7 +152,9 @@ it's applied.
 
 ```bash
 make validate           # terraform init (no backend) + validate
-make test               # terraform test against a mocked provider, no credentials
+make test               # the Worker's tests, then terraform test against a mocked provider
+make typecheck          # tsc over the Worker
+make lint-node          # ESLint and Prettier over the Worker
 make lint               # every pre-commit hook (fmt, docs, tflint, checkov, layout)
 
 cp .env.example .env    # then paste a token into CLOUDFLARE_API_TOKEN
@@ -80,11 +165,14 @@ make inventory          # every record in the zone, as Cloudflare has it
 
 `make` with no target lists every target. The tests
 (`terraform/tests/`) check how `app_domains`, `resend_domains` and `records`
-expand into records, and the bucket's jurisdiction and retention.
+expand into records, the bucket's jurisdiction and retention, and the Worker's
+settings. The Worker's own tests run in Cloudflare's runtime with every request
+it sends faked.
 
 The token needs **Zone · DNS · Edit** and **Zone · Zone · Read** on
-`jaywithers.uk`, and **Account · Workers R2 Storage · Edit** for the backup
-bucket. CI uses the same kind of token from the
+`jaywithers.uk`, **Account · Workers R2 Storage · Edit** for the backup
+bucket, and **Account · Workers Scripts · Edit** and **Zone · Workers Routes ·
+Edit** for the failover Worker. CI uses the same kind of token from the
 `CLOUDFLARE_API_TOKEN` secret on this repo's `dev` environment. There is no
 `make apply`: applies go through cd-terraform.
 
@@ -95,7 +183,9 @@ Each workflow is a thin caller of a shared one in
 
 - **ci-pre-commit** and **ci-terraform** on PRs: every hook, then validate,
   `terraform test` and a real plan of dev commented on the PR.
-- **ci-codeql** scans the workflows.
+- **ci-node** on PRs: the Worker's tests with coverage floors, type check, lint
+  and format.
+- **ci-codeql** scans the workflows and the Worker.
 - **cd-terraform** applies on merge. A plan that deletes or replaces anything
   opens a `terraform-pending` issue instead, and running it from the Actions
   tab applies it.
