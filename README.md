@@ -106,8 +106,8 @@ A drill moves only once the standby says it is ready, which needs health's
 trouble page. Sign in there with the passcode: the other sign-ins return to
 health's own address.
 
-If anything was saved on Azure, go back with health's `make failback`, which
-copies it to Google first. A bare `activate` leaves it behind.
+If anything was saved on Azure, go back with health's `health-failback` job,
+which copies it to Google first. A bare `activate` leaves it behind.
 
 ### Turning it off
 

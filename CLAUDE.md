@@ -55,7 +55,7 @@ Azure module, its example and its stg/prd environments are gone, and
   `workers/health-failover/`) is under `terraform/` because the Terraform
   workflows only run for changes there. Terraform uploads `index.js` as it is:
   no build step, no npm dependency at run time, no second module.
-  - health depends on its API exactly (`src/health/failover.py` there), and
+  - health's failover client depends on its API exactly, and
     `tests/health-client.test.js` makes the same calls. Change both together.
   - Every decision is made inside the Durable Object, against the `version`
     the check began with. Don't move one into the cron handler: a freeze or an
