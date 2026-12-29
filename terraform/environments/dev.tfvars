@@ -1,6 +1,7 @@
 zone_name = "jaywithers.uk"
 
 backup_bucket_name = "jw-app-backups"
+locked_backup_apps = ["health"]
 
 # Copied rather than looked up: this root's identity has no Azure access
 # beyond its own state.

@@ -29,3 +29,18 @@ resource "cloudflare_r2_bucket_lifecycle" "backups" {
     }
   }]
 }
+
+# Until a lock ends, nothing can delete or overwrite the copy, including the
+# token the apps share.
+resource "cloudflare_r2_bucket_lock" "backups" {
+  account_id   = local.account_id
+  bucket_name  = cloudflare_r2_bucket.backups.name
+  jurisdiction = cloudflare_r2_bucket.backups.jurisdiction
+
+  rules = [for prefix, days in local.backup_lock_days : {
+    id        = "lock-${replace(trimsuffix(prefix, "/"), "/", "-")}"
+    enabled   = true
+    prefix    = prefix
+    condition = { type = "Age", max_age_seconds = days * 86400 }
+  }]
+}

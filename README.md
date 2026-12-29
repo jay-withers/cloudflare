@@ -33,6 +33,10 @@ The apps' scheduled backups write age-encrypted copies of their documents
 to `daily/<repo>/` and `monthly/<repo>/`. R2 deletes them after 30 and 365
 days. That lifecycle is the only retention policy.
 
+The apps share one read-write token, so `locked_backup_apps` in `dev.tfvars`
+(health) puts a bucket lock on an app's copies: until the day before they
+expire, nothing can delete or overwrite them. New copies are unaffected.
+
 Before the first apply, turn R2 on for the account in the dashboard (it asks
 for a payment method; this usage stays inside the free tier) and add
 **Account · Workers R2 Storage · Edit** to the token below.

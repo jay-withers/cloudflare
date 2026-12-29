@@ -42,7 +42,8 @@ Azure module, its example and its stg/prd environments are gone, and
 - **The backup bucket** (`main.r2.tf`) is in the `eu` jurisdiction, which
   can't change once it exists, on the account read off the zone
   (`local.account_id`), so there is no account ID literal. Its lifecycle
-  rules are the only retention: `daily/` 30 days, `monthly/` 365. The apps
+  rules are the only retention: `daily/` 30 days, `monthly/` 365. Apps in
+  `locked_backup_apps` also have a bucket lock ending a day before that. The apps
   write to it with their own bucket-scoped R2 credentials, not this repo's
   token. The bucket has `prevent_destroy`, so renaming it or changing its
   jurisdiction fails the plan. Moving it means a new bucket, copying the
