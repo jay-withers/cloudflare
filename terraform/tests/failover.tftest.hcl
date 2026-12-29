@@ -16,7 +16,7 @@ variables {
     control_subdomain = "failover"
     public_subdomain  = "next"
     google_origin     = "https://google.example.net"
-    azure_origin      = "https://azure.example.net"
+    azure_app         = "ca-health"
     email_from        = "failover <failover@example.com>"
   }
 }
@@ -52,7 +52,7 @@ run "worker_is_told_its_hosts_and_origins" {
       CONTROL_HOST  = "failover.example.com"
       PUBLIC_HOST   = "next.example.com"
       GOOGLE_ORIGIN = "https://google.example.net"
-      AZURE_ORIGIN  = "https://azure.example.net"
+      AZURE_ORIGIN  = "https://ca-health.env-1234.northeurope.azurecontainerapps.io"
       EMAIL_FROM    = "failover <failover@example.com>"
     }
     error_message = "The Worker reads these names from its environment."
@@ -115,7 +115,7 @@ run "origin_has_no_path" {
       control_subdomain = "failover"
       public_subdomain  = "next"
       google_origin     = "https://google.example.net/"
-      azure_origin      = "https://azure.example.net"
+      azure_app         = "ca-health"
       email_from        = "failover <failover@example.com>"
     }
   }
@@ -131,7 +131,7 @@ run "hosts_differ" {
       control_subdomain = "next"
       public_subdomain  = "next"
       google_origin     = "https://google.example.net"
-      azure_origin      = "https://azure.example.net"
+      azure_app         = "ca-health"
       email_from        = "failover <failover@example.com>"
     }
   }

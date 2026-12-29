@@ -105,6 +105,8 @@ it.each([
       throw new TypeError("connection lost");
     },
   ],
+  ["Google's front end answers 500 for it", () => new Response("google's page", { status: 500 })],
+  ["Google's front end answers 503 for it", () => new Response("google's page", { status: 503 })],
   ["Cloudflare answers 520 for it", () => new Response("cloudflare's page", { status: 520 })],
   ["Cloudflare answers 530 for it", () => new Response("cloudflare's page", { status: 530 })],
 ])("says a save may not have gone through, and never repeats it, when %s", async (_name, answer) => {
@@ -181,4 +183,74 @@ it("stays put and says so when both sides are down", async () => {
   expect(await status()).toMatchObject({ active: "google", failures: 5 });
   expect(await emails()).toMatchObject([{ subject: "health is down and its standby on Azure isn't ready" }]);
   expect((await send("https://health.test/")).status).toBe(503);
+});
+
+it.each([
+  ["http://google.test/login", "https://health.test/login"],
+  ["https://google.test/a%2Fb?next=%2Flog&x=a%20b#top", "https://health.test/a%2Fb?next=%2Flog&x=a%20b#top"],
+  ["http://GOOGLE.test:80/login", "https://health.test/login"],
+  ["//google.test/login", "https://health.test/login"],
+])("points a redirect to google's own address, %s, at %s", async (location, expected) => {
+  net.google = () => new Response(null, { status: 307, headers: { Location: location } });
+
+  const response = await send("https://health.test/login/");
+
+  expect(response.status).toBe(307);
+  expect(response.headers.get("Location")).toBe(expected);
+});
+
+it("points a redirect to the standby's own address at the public one while it is active", async () => {
+  await post("activate", { side: "azure" });
+  net.azure = () => Response.redirect("http://azure.test/login", 307);
+
+  expect((await send("https://health.test/login/")).headers.get("Location")).toBe(
+    "https://health.test/login",
+  );
+});
+
+it.each([
+  "/login",
+  "login?next=http://google.test/",
+  "https://accounts.google.com/o/oauth2/v2/auth?redirect_uri=https%3A%2F%2Fgoogle.test%2Fcb",
+  "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?a=b",
+  "https://claude.ai/api/mcp/auth_callback?code=a%2Fb",
+  "https://google.test.evil.test/",
+  "https://google.test@evil.test/",
+  "https://google.test:8443/",
+  "https://azure.test/",
+])("leaves the redirect to %s as it came", async (location) => {
+  net.google = () => new Response(null, { status: 302, headers: { Location: location } });
+
+  expect((await send("https://health.test/x")).headers.get("Location")).toBe(location);
+});
+
+it("keeps every cookie and the body of a redirect it changes", async () => {
+  vi.unstubAllGlobals();
+  const response = await SELF.fetch("https://health.test/signed-in", { redirect: "manual" });
+
+  expect(response.status).toBe(303);
+  expect(response.headers.get("Location")).toBe("https://health.test/log");
+  expect(response.headers.getSetCookie()).toEqual(["session=a; Path=/; HttpOnly", "csrf=b; Path=/"]);
+  expect(await response.text()).toBe("moved");
+});
+
+it.each([
+  ["https://health.test", "https://google.test"],
+  ["null", "null"],
+  ["http://health.test", "http://health.test"],
+  ["https://health.test.evil.test", "https://health.test.evil.test"],
+  ["https://evil.test", "https://evil.test"],
+  ["https://health.test:8443", "https://health.test:8443"],
+  ["https://google.test", "https://google.test"],
+])("sends the Origin %s on as %s", async (sent, expected) => {
+  await send("https://health.test/log", { method: "POST", body: "reps=5", headers: { Origin: sent } });
+
+  expect(net.calls[0]?.headers.get("Origin")).toBe(expected);
+  expect(await net.calls[0]?.text()).toBe("reps=5");
+});
+
+it("adds no Origin to a request that has none", async () => {
+  await send("https://health.test/log");
+
+  expect(net.calls[0]?.headers.has("Origin")).toBe(false);
 });

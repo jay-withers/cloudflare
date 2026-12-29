@@ -60,6 +60,9 @@ Azure module, its example and its stg/prd environments are gone, and
   - Every decision is made inside the Durable Object, against the `version`
     the check began with. Don't move one into the cron handler: a freeze or an
     activate could land between the read and the write.
+  - It tells health's own 5xx from Google's or Cloudflare's by the
+    `Content-Security-Policy` header, which health sets on every answer. Without
+    it, health's error becomes the trouble page.
   - Destroying the Worker, or deleting its class in a migration, forgets which
     side is active, and a new one starts on Google.
   - Health data passes through it: log fixed words only, never a URL, header,

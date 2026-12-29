@@ -56,6 +56,8 @@ side and is the only thing that knows which that is.
 - **It emails** when it moves, and once an outage if the standby isn't ready.
 - **While the active side can't be reached** people get a short page saying a
   save may not have gone through. The Worker never repeats a request.
+- **It changes only two things** it passes on: a redirect to the active side's own
+  address, and an `Origin` naming the public one.
 
 | Host | What it is |
 | --- | --- |
@@ -65,9 +67,9 @@ side and is the only thing that knows which that is.
 | Request | What it does |
 | --- | --- |
 | `GET /status` | `active` and `frozen`. With the token, also `failures`, `drill`, `since` and `email_waiting` |
-| `POST /freeze` | Tells health to refuse saves, and stops the Worker moving by itself |
+| `POST /freeze` | Tells health to refuse saves, and stops the Worker moving by itself until the next `activate`. On Google it also ends a drill |
 | `POST /activate` | `{"side": "google"}` or `"azure"`: sends people there, unfreezes and ends a drill |
-| `POST /drill` | Treats Google as down until the next `activate` |
+| `POST /drill` | Treats Google as down until the next `activate`. Refused (409) while saves are frozen on Google |
 
 ### Setting it up
 
@@ -112,11 +114,13 @@ which copies it to Google first. A bare `activate` leaves it behind.
 ### Turning it off
 
 - **Stop it moving, now:** delete the cron trigger under **Settings → Trigger
-  events** in the dashboard. People still reach the active side. The next apply
-  puts the trigger back.
+  events** in the dashboard. People still reach the active side. Any merge that
+  applies puts the trigger back, so also disable **Actions → cd-terraform** (its
+  **⋯** menu) until the problem is fixed.
 - **Remove it:** make Google active first, since the Worker's memory of which
   side is active goes with it. Then delete `main.failover.tf` and what only it
-  uses. The plan deletes things, so it waits for a run by hand.
+  uses. The Worker's `prevent_destroy` stops a plan that would replace it, but
+  goes with the file. The plan deletes things, so it waits for a run by hand.
 
 Google's side always answers at its own `run.app` address too.
 

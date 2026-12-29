@@ -12,7 +12,7 @@ health_failover = {
   control_subdomain = "health-failover"
   public_subdomain  = "health-next"
   google_origin     = "https://health-yiafuzvs7q-ew.a.run.app"
-  azure_origin      = "https://ca-health-dev.grayglacier-a8990ed5.northeurope.azurecontainerapps.io"
+  azure_app         = "ca-health-dev"
   email_from        = "health failover <failover@health.jaywithers.uk>"
 }
 

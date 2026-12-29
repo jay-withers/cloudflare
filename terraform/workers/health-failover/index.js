@@ -76,6 +76,7 @@ const AZURE_TIMEOUT_MS = 30_000;
 const RESEND_TIMEOUT_MS = 10_000;
 // Unlike `cache: "no-store"`, adds no headers to the request.
 const NEVER_CACHE = { cacheTtl: -1 };
+const NO_STORE = { "Cache-Control": "no-store" };
 const SHORTEST_TOKEN = 32;
 
 /** @extends {DurableObject<Env>} */
@@ -95,7 +96,9 @@ export class Failover extends DurableObject {
   }
 
   freeze() {
-    return this.#save({ frozen: true });
+    // Frozen stops the checks, so a drill left on would never move anyone off google.
+    const { active, drill } = this.read();
+    return this.#save({ frozen: true, drill: drill && active !== "google" });
   }
 
   /** @param {Side} side */
@@ -103,18 +106,21 @@ export class Failover extends DurableObject {
     return this.#save({ active: side, frozen: false, drill: false, failures: 0, warned: false });
   }
 
+  /** Returns nothing if it refused. */
   drill() {
-    return this.#save({ drill: true });
+    const { active, frozen } = this.read();
+    return frozen && active === "google" ? null : this.#save({ drill: true });
   }
 
   /**
-   * Returns nothing if the state has changed since `version`, and records nothing.
+   * Returns nothing if it recorded nothing. A failure only counts if the state is still at
+   * `version`; a healthy answer always does, so it also stops a move being decided meanwhile.
    * @param {number} version @param {boolean} healthy
    */
   recordCheck(version, healthy) {
-    const { version: now, failures } = this.read();
-    if (now !== version) return null;
-    return this.#save(healthy ? { failures: 0, warned: false } : { failures: failures + 1 });
+    const { active, drill, failures, version: now } = this.read();
+    if (healthy) return active === "google" && !drill ? this.#save({ failures: 0, warned: false }) : null;
+    return now === version ? this.#save({ failures: failures + 1 }) : null;
   }
 
   /** Whether it moved to Azure. @param {number} version @param {boolean} ready */
@@ -258,14 +264,18 @@ async function proxy(request, env) {
   }
   const { active, drill } = state;
   if (active === "google" && drill) return trouble(request);
-  const { pathname, search } = new URL(request.url);
+  const { origin: publicOrigin, pathname, search } = new URL(request.url);
   const origin = active === "google" ? env.GOOGLE_ORIGIN : env.AZURE_ORIGIN;
   // Joined as text: `new URL("//evil.test/", origin)` would leave the origin.
   const onward = new Request(origin + pathname + search, request);
+  // health's forgery check compares Origin with Host. Any other Origin must still fail it.
+  if (request.headers.get("Origin") === publicOrigin) onward.headers.set("Origin", origin);
   try {
     const response = await fetch(onward, { redirect: "manual", cf: NEVER_CACHE });
-    // Cloudflare's own answers for an origin it couldn't reach.
-    if (response.status < 520 || response.status > 530) return response;
+    // health sets this header on every answer, so a 5xx without it is Google's or Cloudflare's own.
+    if (response.status < 500 || response.headers.has("Content-Security-Policy")) {
+      return withPublicLocation(response, origin, publicOrigin);
+    }
     await response.body?.cancel();
     console.error(`proxy: ${active} answered ${response.status}`);
   } catch {
@@ -274,9 +284,22 @@ async function proxy(request, env) {
   return trouble(request);
 }
 
+/**
+ * health builds some redirects from the Host it sees, which is the origin's own.
+ * @param {Response} response @param {string} origin @param {string} publicOrigin
+ */
+function withPublicLocation(response, origin, publicOrigin) {
+  const location = response.headers.get("Location") ?? "";
+  const [start, host] = /^(?:https?:)?\/\/([^/?#]*)/i.exec(location) ?? [];
+  if (!start || host?.toLowerCase().replace(/:(80|443)$/, "") !== new URL(origin).host) return response;
+  const changed = new Response(response.body, response);
+  changed.headers.set("Location", publicOrigin + location.slice(start.length));
+  return changed;
+}
+
 /** @param {Request} request */
 function trouble(request) {
-  const headers = { "Retry-After": "60", "Cache-Control": "no-store" };
+  const headers = { ...NO_STORE, "Retry-After": "60" };
   if (!request.headers.get("Accept")?.includes("text/html")) {
     return Response.json({ detail: `${TROUBLE}. ${ADVICE}` }, { status: 503, headers });
   }
@@ -307,8 +330,10 @@ async function control(request, env) {
       if (side !== "google" && side !== "azure") return refuse(400, 'send {"side": "google"} or "azure"');
       return answer(await failover.activate(side));
     }
-    case "POST /drill":
-      return answer(await failover.drill());
+    case "POST /drill": {
+      const state = await failover.drill();
+      return state ? answer(state) : refuse(409, "saves are frozen: activate a side first");
+    }
     default:
       return refuse(404, "not found");
   }
@@ -328,13 +353,13 @@ function sha256(text) {
 
 /** @param {number} status @param {string} detail */
 function refuse(status, detail) {
-  return Response.json({ detail }, { status });
+  return Response.json({ detail }, { status, headers: NO_STORE });
 }
 
 /** @param {State} state @param {boolean} [detailed] */
 function answer({ active, frozen, failures, drill, since, emails }, detailed) {
   const details = { failures, drill, since, email_waiting: emails.length > 0 };
-  return Response.json({ active, frozen, ...(detailed && details) });
+  return Response.json({ active, frozen, ...(detailed && details) }, { headers: NO_STORE });
 }
 
 export default {
@@ -346,7 +371,7 @@ export default {
     }
     if (url.protocol === "http:") {
       url.protocol = "https:";
-      return Response.redirect(url.href, 308);
+      return new Response(null, { status: 308, headers: { ...NO_STORE, Location: url.href } });
     }
     if (url.hostname === env.PUBLIC_HOST) return proxy(request, env);
     try {

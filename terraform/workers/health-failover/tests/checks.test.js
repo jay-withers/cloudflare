@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 
-import { callsTo, DOWN, minutes, net, NOT_READY, OK, post, READY, status } from "./helpers.js";
+import { callsTo, DOWN, minutes, net, NOT_READY, OK, post, READY, send, status } from "./helpers.js";
 
 it("moves to azure after three failed checks in a row, once the standby is ready", async () => {
   net.google = DOWN;
@@ -228,4 +228,44 @@ it("says when the active side last changed", async () => {
   expect(await status()).toMatchObject({ since });
   await post("activate", { side: "google" });
   expect(Date.parse((await status()).since)).toBeGreaterThanOrEqual(Date.parse(since));
+});
+
+it("doesn't let a healthy check that began before a drill end it or reset its count", async () => {
+  const google = hold("google");
+  const check = minutes(1);
+  await google.asked;
+  await post("drill");
+  await minutes(1);
+
+  google.release(OK());
+  await check;
+
+  expect(await status()).toMatchObject({ drill: true, failures: 1 });
+});
+
+it("refuses a drill while saves are frozen on google, which would never move", async () => {
+  await post("freeze");
+  const before = await status();
+
+  const response = await post("drill");
+
+  expect(response.status).toBe(409);
+  expect(await response.json()).toEqual({ detail: "saves are frozen: activate a side first" });
+  expect(await status()).toEqual(before);
+});
+
+it("ends a drill when saves are frozen on google", async () => {
+  await post("drill");
+  await post("freeze");
+
+  expect(await status()).toMatchObject({ active: "google", frozen: true, drill: false });
+  expect((await send("https://health.test/")).status).toBe(200);
+});
+
+it("keeps a drill going when saves are frozen on azure", async () => {
+  await post("drill");
+  await minutes(3);
+  await post("freeze");
+
+  expect(await status()).toMatchObject({ active: "azure", frozen: true, drill: true });
 });

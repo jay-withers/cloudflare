@@ -116,3 +116,19 @@ it("tells everyone the side, and only the token's holder the rest", async () => 
     email_waiting: false,
   });
 });
+
+it("keeps every answer out of caches", async () => {
+  const answers = [
+    await send("https://control.test/status"),
+    await post("freeze"),
+    await post("drill"),
+    await post("activate", { side: "azure" }),
+    await post("activate", {}),
+    await post("freeze", undefined, "wrong"),
+    await send("https://control.test/nothing"),
+    await send("http://control.test/status"),
+  ];
+
+  expect(answers.map((answer) => answer.status)).toEqual([200, 200, 409, 200, 400, 401, 404, 308]);
+  for (const answer of answers) expect(answer.headers.get("Cache-Control")).toBe("no-store");
+});

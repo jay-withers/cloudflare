@@ -14,7 +14,7 @@ resource "cloudflare_workers_script" "health_failover" {
     { name = "CONTROL_HOST", type = "plain_text", text = local.failover_hosts.control },
     { name = "PUBLIC_HOST", type = "plain_text", text = local.failover_hosts.public },
     { name = "GOOGLE_ORIGIN", type = "plain_text", text = var.health_failover.google_origin },
-    { name = "AZURE_ORIGIN", type = "plain_text", text = var.health_failover.azure_origin },
+    { name = "AZURE_ORIGIN", type = "plain_text", text = "https://${var.health_failover.azure_app}.${var.container_apps_default_domain}" },
     { name = "EMAIL_FROM", type = "plain_text", text = var.health_failover.email_from },
   ]
   # Without this, an upload deletes the dashboard's secrets.
@@ -32,6 +32,11 @@ resource "cloudflare_workers_script" "health_failover" {
     redact_query_string = true
     # Invocation logs record each request's URL, and health's carry sign-in codes.
     logs = { enabled = true, invocation_logs = false }
+  }
+
+  # Its Durable Object is the only record of which side is active.
+  lifecycle {
+    prevent_destroy = true
   }
 }
 

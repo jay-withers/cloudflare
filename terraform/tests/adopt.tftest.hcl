@@ -17,7 +17,7 @@ variables {
     control_subdomain = "failover"
     public_subdomain  = "next"
     google_origin     = "https://google.example.net"
-    azure_origin      = "https://azure.example.net"
+    azure_app         = "ca-health"
     email_from        = "failover <failover@example.com>"
   }
   app_domains    = {}
