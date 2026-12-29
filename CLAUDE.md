@@ -4,8 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo does
 
-Terraform for the DNS records in the `jaywithers.uk` Cloudflare zone, and the
-R2 bucket that holds the apps' off-Azure backups, through the
+Terraform for the DNS records in the `jaywithers.uk` Cloudflare zone, the
+R2 bucket that holds the apps' off-Azure backups, and the Worker that moves
+health to its Azure standby, through the
 `cloudflare/cloudflare` provider (v5). Zone settings stay manual in the
 dashboard. Made from `template-repo-terraform-root`; the template's reusable
 Azure module, its example and its stg/prd environments are gone, and
@@ -50,8 +51,23 @@ Azure module, its example and its stg/prd environments are gone, and
   token. The bucket has `prevent_destroy`, so renaming it or changing its
   jurisdiction fails the plan. Moving it means a new bucket, copying the
   objects across, and removing the old one from state by hand.
+- **The failover Worker** (`main.failover.tf`, code in
+  `workers/health-failover/`) is under `terraform/` because the Terraform
+  workflows only run for changes there. Terraform uploads `index.js` as it is:
+  no build step, no npm dependency at run time, no second module.
+  - health depends on its API exactly (`src/health/failover.py` there), and
+    `tests/health-client.test.js` makes the same calls. Change both together.
+  - Every decision is made inside the Durable Object, against the `version`
+    the check began with. Don't move one into the cron handler: a freeze or an
+    activate could land between the read and the write.
+  - Destroying the Worker, or deleting its class in a migration, forgets which
+    side is active, and a new one starts on Google.
+  - Health data passes through it: log fixed words only, never a URL, header,
+    body or error message.
+  - `keep_bindings` is what keeps the dashboard's secrets through an upload.
 - `terraform/tests/records.tftest.hcl` checks how the three inputs expand,
-  `r2.tftest.hcl` the bucket's jurisdiction and retention, and
+  `r2.tftest.hcl` the bucket's jurisdiction and retention,
+  `failover.tftest.hcl` the Worker's settings, and
   `adopt.tftest.hcl` that `local.adopt` drops keys the configuration lacks,
   against a mocked provider (`make test`, and the `terraform / Test` job).
 - **File layout is enforced** by `scripts/check-tf-standards.sh`:
@@ -67,7 +83,8 @@ Azure module, its example and its stg/prd environments are gone, and
   this repo's `dev` environment. Locally, `az login`.
 - **Cloudflare:** `CLOUDFLARE_API_TOKEN`, a token with Zone·DNS·Edit and
   Zone·Zone·Read on `jaywithers.uk`, plus Account·Workers R2 Storage·Edit on
-  the account for the backup bucket. Locally from the gitignored `.env`
+  the account for the backup bucket, and Account·Workers Scripts·Edit and
+  Zone·Workers Routes·Edit for the failover Worker. Locally from the gitignored `.env`
   (copied from `.env.example`); in CI from the secret of that name on the
   `dev` environment, never a repository secret. Never put it on a command
   line.
@@ -77,10 +94,12 @@ Azure module, its example and its stg/prd environments are gone, and
 `make` with no target prints the self-documenting help (the default goal).
 
 ```bash
-make install           # install pre-commit hooks (run once after cloning)
+make install           # install tools, hooks and the Worker's packages (run once after cloning)
 make lint              # run all pre-commit hooks against every file
 make validate          # terraform init (no backend) + validate
-make test              # terraform test (mocked provider, no credentials)
+make test              # the Worker's tests and terraform test (no credentials)
+make typecheck         # tsc over the Worker
+make lint-node         # ESLint and Prettier over the Worker
 make plan              # plan dev (az login, token from .env)
 make inventory         # every record in the zone with its ID (token from .env)
 ```
@@ -109,6 +128,8 @@ environment's included, and the provider has no token.
   tests), then a
   real plan of dev commented on the PR, behind the always-reporting
   `terraform-plan` gate.
+- **ci-node**: `test / Test`, the Worker's tests, coverage floors, types, lint
+  and format.
 - **cd-terraform**: applies dev on merges touching Terraform, unless the plan
   deletes or replaces anything. That opens a `terraform-pending` issue, and
   **Actions → cd-terraform → Run workflow** applies it.

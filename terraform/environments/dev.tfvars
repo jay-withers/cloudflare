@@ -8,6 +8,14 @@ locked_backup_apps = ["health"]
 container_apps_default_domain = "grayglacier-a8990ed5.northeurope.azurecontainerapps.io"
 custom_domain_verification_id = "B20B859F5DF077AF458A0B8D5606397C4D84E241792A59395F6A85F2E29E55A9"
 
+health_failover = {
+  control_subdomain = "health-failover"
+  public_subdomain  = "health-next"
+  google_origin     = "https://health-yiafuzvs7q-ew.a.run.app"
+  azure_origin      = "https://ca-health-dev.grayglacier-a8990ed5.northeurope.azurecontainerapps.io"
+  email_from        = "health failover <failover@health.jaywithers.uk>"
+}
+
 # Each also needs a custom domain and certificate in its app repo.
 app_domains = {
   career        = "ca-career-dev"

@@ -13,9 +13,16 @@ variables {
   container_apps_default_domain = "env-1234.northeurope.azurecontainerapps.io"
   custom_domain_verification_id = "ABC123"
   backup_bucket_name            = "test-backups"
-  app_domains                   = {}
-  resend_domains                = {}
-  records                       = {}
+  health_failover = {
+    control_subdomain = "failover"
+    public_subdomain  = "next"
+    google_origin     = "https://google.example.net"
+    azure_origin      = "https://azure.example.net"
+    email_from        = "failover <failover@example.com>"
+  }
+  app_domains    = {}
+  resend_domains = {}
+  records        = {}
 }
 
 run "nothing_to_adopt_without_the_record" {

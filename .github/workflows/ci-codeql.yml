@@ -21,4 +21,4 @@ jobs:
       security-events: write
     uses: jay-withers/workflows/.github/workflows/codeql.yml@d35a9bf19743a722fe716475c3eded689e502e41 # v1.51.2
     with:
-      languages: '["actions"]'
+      languages: '["javascript-typescript", "actions"]'

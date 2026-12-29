@@ -19,7 +19,7 @@ status=0
 for tfvars in "${tfvars_files[@]}"; do
   env=$(basename "$tfvars" .tfvars)
   echo "==> checkov ($env)"
-  if ! checkov -d "$tf_dir" --var-file "$tfvars" --quiet --compact; then
+  if ! checkov -d "$tf_dir" --var-file "$tfvars" --skip-path node_modules --quiet --compact; then
     status=1
   fi
 done

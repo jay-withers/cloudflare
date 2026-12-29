@@ -24,7 +24,7 @@ while IFS= read -r -d '' file; do
     seen_dirs[$dir]=1
     lint_dirs+=("$dir")
   fi
-done < <(find "$tf_dir" -type d -name '.?*' -prune -o -type f -name '*.tf' -print0)
+done < <(find "$tf_dir" -type d \( -name '.?*' -o -name node_modules \) -prune -o -type f -name '*.tf' -print0)
 
 tflint --init --chdir="$tf_dir" --config="$tflint_config"
 

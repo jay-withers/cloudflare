@@ -11,7 +11,14 @@ variables {
   container_apps_default_domain = "env-1234.northeurope.azurecontainerapps.io"
   custom_domain_verification_id = "ABC123"
   backup_bucket_name            = "test-backups"
-  app_domains                   = { app = "ca-app-dev" }
+  health_failover = {
+    control_subdomain = "failover"
+    public_subdomain  = "next"
+    google_origin     = "https://google.example.net"
+    azure_origin      = "https://azure.example.net"
+    email_from        = "failover <failover@example.com>"
+  }
+  app_domains = { app = "ca-app-dev" }
   resend_domains = {
     "@"   = { dkim = "p=APEX" }
     "app" = { dkim = "p=APP", return_path = "rsend.forge.rmta.net" }

@@ -19,3 +19,8 @@ output "backup_bucket" {
     endpoint = "https://${local.account_id}.${local.backup_jurisdiction}.r2.cloudflarestorage.com"
   }
 }
+
+output "health_failover" {
+  description = "The failover Worker's addresses: its API (health's FAILOVER_URL), and the one that reaches the active side."
+  value       = { for name, host in local.failover_hosts : name => "https://${host}" }
+}
