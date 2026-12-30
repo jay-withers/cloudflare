@@ -57,6 +57,7 @@ side and is the only thing that knows which that is.
 - **It emails** when it moves, and once an outage if the standby isn't ready.
 - **While the active side can't be reached** people get a short page saying a
   save may not have gone through. The Worker never repeats a request.
+- **If it can't tell which side is active** it uses Google.
 - **It changes only two things** it passes on: a redirect to the active side's own
   address, and an `Origin` naming the public one.
 
@@ -98,16 +99,33 @@ Worker is removed or out of requests, people still reach Google.
 The free plan allows the account 100,000 Worker requests a day. After the first
 apply, open **jaywithers.uk → Workers Routes**, edit `health.jaywithers.uk/*` and
 set its request limit failure mode to **Fail open**: past the limit, Cloudflare
-then skips the Worker instead of showing an error. If Azure is active at the
-time, Google refuses saves, so nothing is lost. The provider can't set this, so
+then skips the Worker instead of showing an error. The provider can't set this, so
 check it again if the route is ever replaced.
+
+The Worker's memory of which side is active has its own limit of 100,000 a day,
+which runs out slightly sooner. The Worker then uses Google as well, and can't
+move to Azure until midnight UTC. Either way, once Azure has taken a save, Google
+refuses them, so nothing is lost.
 
 A second route, with no script, lets `/.well-known/acme-challenge/` past the
 Worker, for Google to renew its certificate for the name.
 
-To undo the move, remove `proxied` from `CNAME health` and delete both routes.
-The plan deletes them, so it waits for a run by hand. To do it at once, switch the
-record to **DNS only** in the dashboard first.
+To undo the move:
+
+1. Make Google active, with health's `health-failback` job if anything was saved
+   on Azure.
+2. Check that Google's own certificate for the name is in date. Nothing shows it
+   while the name is proxied:
+
+   ```bash
+   openssl s_client -connect ghs.googlehosted.com:443 -servername health.jaywithers.uk </dev/null \
+     | openssl x509 -noout -enddate
+   ```
+
+3. To undo it at once, switch the record to **DNS only** in the dashboard.
+4. Remove `proxied` from `CNAME health` and delete both routes. The plan deletes
+   them, so it waits for a run by hand. Don't revert the PR instead: that also
+   changes the name the Worker answers to, and people could get a 404 meanwhile.
 
 ### Drilling and moving by hand
 

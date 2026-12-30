@@ -261,12 +261,13 @@ async function azureIsReady(env) {
 
 /** @param {Request} request @param {Env} env */
 async function proxy(request, env) {
-  let state;
+  // The Durable Object's free daily requests run out before the Worker's. Google is then where the
+  // route's fail open sends people too, and it refuses a save unless it can confirm it may take it.
+  let state = { active: "google", drill: false };
   try {
     state = await failoverOf(env).read();
   } catch {
-    console.error("proxy: can't read which side is active");
-    return trouble(request);
+    console.error("proxy: can't read which side is active, so using google");
   }
   const { active, drill } = state;
   if (active === "google" && drill) return trouble(request);
