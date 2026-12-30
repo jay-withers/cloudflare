@@ -57,6 +57,9 @@ Azure module, its example and its stg/prd environments are gone, and
   no build step, no npm dependency at run time, no second module.
   - health's failover client depends on its API exactly, and
     `tests/health-client.test.js` makes the same calls. Change both together.
+  - `health.jaywithers.uk` reaches it by a route on a proxied record, not a custom
+    domain: only a route can fail open. That switch is in the dashboard, so
+    replacing the route loses it.
   - Every decision is made inside the Durable Object, against the `version`
     the check began with. Don't move one into the cron handler: a freeze or an
     activate could land between the read and the write.

@@ -111,7 +111,8 @@ variable "health_failover" {
   description = <<-DESCRIPTION
     The Worker that sends people to health on Google, or to its Azure standby
     when Google is down. `control_subdomain` is its own API, and
-    `public_subdomain` is passed on to the active side. `google_origin` is
+    `public_subdomain` is passed on to the active side: it needs a proxied
+    CNAME to Google in `records`. `google_origin` is
     `https://<host>`, with no path. `azure_app` is a container app on the
     shared environment. `email_from` sends the alerts.
   DESCRIPTION

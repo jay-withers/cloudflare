@@ -19,27 +19,55 @@ variables {
     azure_app         = "ca-health"
     email_from        = "failover <failover@example.com>"
   }
+  records = {
+    "CNAME next" = { type = "CNAME", name = "next", content = "ghs.example.net", proxied = true }
+  }
 }
 
 run "worker_answers_on_its_two_hosts_only" {
   command = plan
 
   assert {
-    condition     = toset([for d in cloudflare_workers_custom_domain.health_failover : d.hostname]) == toset(["failover.example.com", "next.example.com"])
-    error_message = "The Worker should have the control and public hosts."
+    condition     = toset([for d in cloudflare_workers_custom_domain.health_failover : d.hostname]) == toset(["failover.example.com"])
+    error_message = "Only the control host is a custom domain, which can't fail open."
+  }
+  assert {
+    condition     = cloudflare_workers_route.health.pattern == "next.example.com/*" && cloudflare_workers_route.health.script == "health-failover"
+    error_message = "Every path on the public host should reach the Worker."
   }
   assert {
     condition     = !cloudflare_workers_script_subdomain.health_failover.enabled && !cloudflare_workers_script_subdomain.health_failover.previews_enabled
     error_message = "workers.dev and preview URLs should be off."
   }
   assert {
-    condition     = length(cloudflare_dns_record.this) == 0
-    error_message = "A custom domain makes its own DNS record, which must stay out of records."
+    condition     = keys(cloudflare_dns_record.this) == ["CNAME next"] && cloudflare_dns_record.this["CNAME next"].proxied
+    error_message = "The public host's record is proxied, and the control host makes its own."
   }
   assert {
     condition     = output.health_failover == { control = "https://failover.example.com", public = "https://next.example.com" }
     error_message = "The addresses should be output."
   }
+}
+
+run "certificate_renewal_skips_the_worker" {
+  command = plan
+
+  assert {
+    condition     = cloudflare_workers_route.health_certificate.pattern == "next.example.com/.well-known/acme-challenge/*" && cloudflare_workers_route.health_certificate.script == null
+    error_message = "Google answers these itself, to renew the host's certificate."
+  }
+}
+
+run "public_host_must_be_proxied" {
+  command = plan
+
+  variables {
+    records = {
+      "CNAME next" = { type = "CNAME", name = "next", content = "ghs.example.net" }
+    }
+  }
+
+  expect_failures = [cloudflare_workers_route.health]
 }
 
 run "worker_is_told_its_hosts_and_origins" {

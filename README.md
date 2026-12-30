@@ -17,8 +17,8 @@ What it manages today (`terraform/environments/dev.tfvars`):
 - **Resend sending domains:** the apex, `career`, `finances`, `health` and
   `send`.
 - **The `jw-app-backups` R2 bucket** (below).
-- **The `health-failover` Worker** (below) and its two host names, which
-  Cloudflare makes DNS records for itself.
+- **The `health-failover` Worker** (below), its own host name, which Cloudflare
+  makes a DNS record for itself, and the route that puts it in front of `health`.
 
 ## First-time setup
 
@@ -63,7 +63,7 @@ side and is the only thing that knows which that is.
 | Host | What it is |
 | --- | --- |
 | `health-failover.jaywithers.uk` | The API below, health's `FAILOVER_URL` |
-| `health-next.jaywithers.uk` | Whichever side is active. A temporary name until `health.jaywithers.uk` moves here |
+| `health.jaywithers.uk` | Whichever side is active |
 
 | Request | What it does |
 | --- | --- |
@@ -90,6 +90,25 @@ side and is the only thing that knows which that is.
 Until `ADMIN_TOKEN` is set, every `POST` answers 503. Without the other two it
 still moves, and keeps the email until they are set.
 
+### How `health.jaywithers.uk` reaches it
+
+The name keeps its CNAME to Google, proxied, with a Worker route in front. If the
+Worker is removed or out of requests, people still reach Google.
+
+The free plan allows the account 100,000 Worker requests a day. After the first
+apply, open **jaywithers.uk → Workers Routes**, edit `health.jaywithers.uk/*` and
+set its request limit failure mode to **Fail open**: past the limit, Cloudflare
+then skips the Worker instead of showing an error. If Azure is active at the
+time, Google refuses saves, so nothing is lost. The provider can't set this, so
+check it again if the route is ever replaced.
+
+A second route, with no script, lets `/.well-known/acme-challenge/` past the
+Worker, for Google to renew its certificate for the name.
+
+To undo the move, remove `proxied` from `CNAME health` and delete both routes.
+The plan deletes them, so it waits for a run by hand. To do it at once, switch the
+record to **DNS only** in the dashboard first.
+
 ### Drilling and moving by hand
 
 `read` keeps the token out of your shell history, and `-H @-` out of the
@@ -106,9 +125,8 @@ unset TOKEN
 ```
 
 A drill moves only once the standby says it is ready, which needs health's
-`FAILOVER_URL` set on the standby. Until it moves, `health-next` shows the
-trouble page. Sign in there with the passcode: the other sign-ins return to
-health's own address.
+`FAILOVER_URL` set on the standby. Until it moves, `health.jaywithers.uk`
+shows the trouble page.
 
 If anything was saved on Azure, go back with health's `health-failback` job,
 which copies it to Google first. A bare `activate` leaves it behind.

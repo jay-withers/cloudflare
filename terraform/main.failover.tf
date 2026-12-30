@@ -40,14 +40,37 @@ resource "cloudflare_workers_script" "health_failover" {
   }
 }
 
-# Each makes its own DNS record, so neither belongs in `records`.
+# Makes its own DNS record, so it doesn't belong in `records`.
 resource "cloudflare_workers_custom_domain" "health_failover" {
-  for_each = toset(values(local.failover_hosts))
+  for_each = toset([local.failover_hosts.control])
 
   account_id = local.account_id
   zone_id    = data.cloudflare_zone.this.zone_id
   hostname   = each.value
   service    = cloudflare_workers_script.health_failover.script_name
+}
+
+# A route, not a custom domain: only a route can fail open, which sends people
+# straight to the record's own target, Google, once the free daily requests run
+# out. That switch is in the dashboard only.
+resource "cloudflare_workers_route" "health" {
+  zone_id = data.cloudflare_zone.this.zone_id
+  pattern = "${local.failover_hosts.public}/*"
+  script  = cloudflare_workers_script.health_failover.script_name
+
+  lifecycle {
+    precondition {
+      condition     = try(local.records["CNAME ${var.health_failover.public_subdomain}"].proxied, true)
+      error_message = "The public host's record must be proxied: a route does nothing on a DNS-only name."
+    }
+  }
+}
+
+# No script, so these skip the Worker: Google renews its certificate for the
+# host through them.
+resource "cloudflare_workers_route" "health_certificate" {
+  zone_id = data.cloudflare_zone.this.zone_id
+  pattern = "${local.failover_hosts.public}/.well-known/acme-challenge/*"
 }
 
 resource "cloudflare_workers_cron_trigger" "health_failover" {
