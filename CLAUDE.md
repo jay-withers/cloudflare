@@ -86,8 +86,9 @@ Azure module, its example and its stg/prd environments are gone, and
   this repo's `dev` environment. Locally, `az login`.
 - **Cloudflare:** `CLOUDFLARE_API_TOKEN`, a token with Zone·DNS·Edit and
   Zone·Zone·Read on `jaywithers.uk`, plus Account·Workers R2 Storage·Edit on
-  the account for the backup bucket, and Account·Workers Scripts·Edit and
-  Zone·Workers Routes·Edit for the failover Worker. Locally from the gitignored `.env`
+  the account for the backup bucket, and Account·Workers Scripts·Edit (shown as
+  Workers Admin in newer dashboards) and Zone·Workers Routes·Edit for the
+  failover Worker. Locally from the gitignored `.env`
   (copied from `.env.example`); in CI from the secret of that name on the
   `dev` environment, never a repository secret. Never put it on a command
   line.
