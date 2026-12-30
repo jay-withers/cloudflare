@@ -213,6 +213,7 @@ it.each([
 ])("%s during google's third check wins", async (_name, happen, expected) => {
   net.google = DOWN;
   await minutes(2);
+  net.calls = [];
   const google = hold("google");
   const run = minute();
   await google.asked(1);

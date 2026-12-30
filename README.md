@@ -50,9 +50,9 @@ health runs on Google Cloud Run, with a standby on Azure Container Apps. The
 Worker in `terraform/workers/health-failover/` passes people on to the active
 side and is the only thing that knows which that is.
 
-- **Each minute** it asks Google's `/ready`. After 3 failures in a row it asks
-  the standby's `/takeover`, and moves to Azure only if that says it is ready.
-  It never moves back by itself.
+- **Each minute** it asks Google's `/ready`. Each failure also asks the standby's
+  `/takeover`, which wakes it. After 3 failures in a row it moves to Azure, if the
+  standby says it is ready. It never moves back by itself.
 - **It emails** when it moves, and once an outage if the standby isn't ready.
 - **While the active side can't be reached** people get a short page saying a
   save may not have gone through. The Worker never repeats a request.
@@ -82,7 +82,7 @@ side and is the only thing that knows which that is.
    | Secret | Value |
    | --- | --- |
    | `ADMIN_TOKEN` | At least 32 random characters, e.g. `openssl rand -hex 32`. The same value as health's `FAILOVER-ADMIN-TOKEN` |
-   | `RESEND_API_KEY` | A Resend key that may send from `health.jaywithers.uk` |
+   | `RESEND_API_KEY` | A Resend key that may send from `jaywithers.uk` |
    | `ALERT_EMAIL_TO` | Where the alerts go |
 
 Until `ADMIN_TOKEN` is set, every `POST` answers 503. Without the other two it
