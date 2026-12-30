@@ -74,7 +74,8 @@ side and is the only thing that knows which that is.
 ### Setting it up
 
 1. Before the merge that creates it, add **Account · Workers Scripts · Edit** and
-   **Zone · Workers Routes · Edit** to the token below.
+   **Zone · Workers Routes · Edit** to the token below. Newer dashboards call the
+   first one **Workers Admin**; **Workers Editor** isn't enough to create a Worker.
 2. After the first apply, open **Workers & Pages → health-failover → Settings →
    Variables and Secrets** and add these with the type **Secret**. Later applies
    keep them.
