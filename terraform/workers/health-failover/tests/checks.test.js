@@ -21,7 +21,9 @@ it("wakes a sleeping standby at the first failed check, so the third finds it re
   await minutes(3);
 
   expect(await status()).toMatchObject({ active: "azure" });
-  expect((await emails()).map((email) => email.subject)).toEqual(["health has moved to its standby on Azure"]);
+  expect((await emails()).map((email) => email.subject)).toEqual([
+    "health has moved to its standby on Azure",
+  ]);
 });
 
 /** Resolves as `AbortSignal.timeout` does, at once, and rejects as fetch does. @param {Request} request */
