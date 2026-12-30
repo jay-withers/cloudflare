@@ -52,7 +52,8 @@ side and is the only thing that knows which that is.
 
 - **Each minute** it asks Google's `/ready`. Each failure also asks the standby's
   `/takeover`, which wakes it. After 3 failures in a row it moves to Azure, if the
-  standby says it is ready. It never moves back by itself.
+  standby says it is ready. It never moves back by itself, and while Azure is
+  active it asks `/takeover` each minute, to keep it from sleeping.
 - **It emails** when it moves, and once an outage if the standby isn't ready.
 - **While the active side can't be reached** people get a short page saying a
   save may not have gone through. The Worker never repeats a request.

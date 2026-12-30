@@ -131,7 +131,16 @@ it("never moves back by itself, or checks google while on azure", async () => {
   await minutes(5);
 
   expect(await status()).toMatchObject({ active: "azure" });
-  expect(net.calls).toEqual([]);
+  expect(callsTo("google.test")).toEqual([]);
+});
+
+it("keeps the standby awake while on azure", async () => {
+  await post("activate", { side: "azure" });
+  net.calls = [];
+
+  await minutes(5);
+
+  expect(net.calls.map((call) => call.url)).toEqual(Array(5).fill("https://azure.test/takeover"));
 });
 
 it("never moves while saves are frozen", async () => {
