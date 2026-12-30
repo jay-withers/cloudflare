@@ -178,7 +178,12 @@ function failoverOf(env) {
 async function check(env) {
   const failover = failoverOf(env);
   const before = await failover.read();
-  if (before.active !== "google" || before.frozen) return;
+  if (before.active === "azure") {
+    // Left alone it sleeps, and the next visitor waits about a minute.
+    await azureIsReady(env);
+    return;
+  }
+  if (before.frozen) return;
   const healthy = !before.drill && (await googleIsHealthy(env));
   const after = await failover.recordCheck(before.version, healthy);
   if (!after || healthy) return;
