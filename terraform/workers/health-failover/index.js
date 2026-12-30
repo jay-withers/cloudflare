@@ -183,8 +183,9 @@ async function check(env) {
   const after = await failover.recordCheck(before.version, healthy);
   if (!after || healthy) return;
   console.warn(`check: google failed, ${after.failures} in a row`);
-  if (after.failures < FAILURES_TO_SWITCH) return;
+  // Asked from the first failure to wake it: starting can outlast the timeout.
   const ready = await azureIsReady(env);
+  if (after.failures < FAILURES_TO_SWITCH) return;
   if (!ready) console.error("check: the standby isn't ready");
   if (await failover.recordStandby(after.version, ready)) console.error("check: moved to azure");
 }

@@ -1,18 +1,29 @@
 import { expect, it, vi } from "vitest";
 
-import { callsTo, DOWN, minutes, net, NOT_READY, OK, post, READY, send, status } from "./helpers.js";
+import { callsTo, DOWN, emails, minutes, net, NOT_READY, OK, post, READY, send, status } from "./helpers.js";
 
 it("moves to azure after three failed checks in a row, once the standby is ready", async () => {
   net.google = DOWN;
 
   await minutes(2);
   expect(await status()).toMatchObject({ active: "google" });
-  expect(callsTo("azure.test")).toEqual([]);
 
   await minutes(1);
   expect(await status()).toMatchObject({ active: "azure", frozen: false });
   expect(callsTo("google.test").map((call) => call.url)).toEqual(Array(3).fill("https://google.test/ready"));
-  expect(callsTo("azure.test").map((call) => call.url)).toEqual(["https://azure.test/takeover"]);
+  expect(callsTo("azure.test").map((call) => call.url)).toEqual(Array(3).fill("https://azure.test/takeover"));
+});
+
+it("wakes a sleeping standby at the first failed check, so the third finds it ready", async () => {
+  net.google = DOWN;
+  net.azure = () => (callsTo("azure.test").length < 2 ? NOT_READY() : READY());
+
+  await minutes(3);
+
+  expect(await status()).toMatchObject({ active: "azure" });
+  expect((await emails()).map((email) => email.subject)).toEqual([
+    "health has moved to its standby on Azure",
+  ]);
 });
 
 /** Resolves as `AbortSignal.timeout` does, at once, and rejects as fetch does. @param {Request} request */
@@ -60,7 +71,7 @@ it("never moves while checks flap", async () => {
   }
 
   expect(await status()).toMatchObject({ active: "google", failures: 0 });
-  expect(callsTo("azure.test")).toEqual([]);
+  expect(await emails()).toEqual([]);
 });
 
 it.each([
@@ -83,7 +94,7 @@ it.each([
 
   await minutes(3);
 
-  expect(callsTo("azure.test").map((call) => call.redirect)).toEqual(["manual"]);
+  expect(callsTo("azure.test").map((call) => call.redirect)).toEqual(Array(3).fill("manual"));
   expect(await status()).toMatchObject({ active: "google", failures: 3 });
 });
 
@@ -103,7 +114,7 @@ it("asks the standby again each minute while google stays down", async () => {
   net.google = DOWN;
   net.azure = NOT_READY;
   await minutes(5);
-  expect(callsTo("azure.test")).toHaveLength(3);
+  expect(callsTo("azure.test")).toHaveLength(5);
   expect(await status()).toMatchObject({ active: "google" });
 
   net.azure = READY;
@@ -127,6 +138,7 @@ it("never moves while saves are frozen", async () => {
   net.google = DOWN;
   await minutes(2);
   await post("freeze");
+  net.calls = [];
 
   await minutes(5);
 
@@ -176,6 +188,7 @@ it.each([
 it("ignores a failed check that began before a failback finished", async () => {
   net.google = DOWN;
   await minutes(2);
+  net.calls = [];
   const google = hold("google");
   const check = minutes(1);
   await google.asked;

@@ -13,7 +13,7 @@ health_failover = {
   public_subdomain  = "health-next"
   google_origin     = "https://health-yiafuzvs7q-ew.a.run.app"
   azure_app         = "ca-health-dev"
-  email_from        = "health failover <failover@health.jaywithers.uk>"
+  email_from        = "health failover <failover@jaywithers.uk>"
 }
 
 # Each also needs a custom domain and certificate in its app repo.
