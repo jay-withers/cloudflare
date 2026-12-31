@@ -83,14 +83,13 @@ Azure module, its example and its stg/prd environments are gone, and
 
 - **State:** the `azurerm` backend in `sttfsharedjw2`, container `cloudflare`.
   github-repos creates the container and a state-only identity federated to
-  this repo's `dev` environment. Locally, `az login`.
-- **Cloudflare:** `CLOUDFLARE_API_TOKEN`, a token with Zone·DNS·Edit and
-  Zone·Zone·Read on `jaywithers.uk`, plus Account·Workers R2 Storage·Edit on
-  the account for the backup bucket, and Account·Workers Scripts·Edit (shown as
-  Workers Admin in newer dashboards) and Zone·Workers Routes·Edit for the
-  failover Worker. Locally from the gitignored `.env`
-  (copied from `.env.example`); in CI from the secret of that name on the
-  `dev` environment, never a repository secret. Never put it on a command
+  this repo's `dev` and `apply` environments. Locally, `az login`.
+- **Cloudflare:** two tokens, each an environment secret named
+  `CLOUDFLARE_API_TOKEN`, never a repository secret. The main-only `apply`
+  environment has the one that edits, for cd-terraform. `dev` has one that only
+  reads, for PR plans and drift, because a PR's plan runs the PR's own code. The
+  README lists each one's permissions. Locally the reading kind, from the
+  gitignored `.env` (copied from `.env.example`). Never put a token on a command
   line.
 
 ## Commands
@@ -145,7 +144,7 @@ environment's included, and the provider has no token.
 
 Managed by [jay-withers/github-repos](https://github.com/jay-withers/github-repos)'s
 `var.repos` (ruleset, required checks) and `state_consumers` (identity, state
-container, `dev` environment variables).
+container, the `dev` and `apply` environments).
 
 ## Decisions not to re-litigate
 

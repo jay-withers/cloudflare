@@ -2,7 +2,8 @@ name: cd-terraform
 
 # Applies dev on merge, unless the plan deletes or replaces anything: that opens a
 # `terraform-pending` issue and waits for a run by hand. `secrets: inherit` passes
-# CLOUDFLARE_API_TOKEN to the called job.
+# CLOUDFLARE_API_TOKEN to the called job. The one that can edit is on the
+# main-only `apply` environment; `dev`'s only reads.
 on:
   push:
     branches: [main]
@@ -28,5 +29,6 @@ jobs:
     secrets: inherit
     with:
       environment: dev
+      github-environment: apply
       apply: ${{ github.event_name == 'workflow_dispatch' }}
       apply-on-merge: true

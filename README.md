@@ -42,7 +42,7 @@ expire, nothing can delete or overwrite them. New copies are unaffected.
 
 Before the first apply, turn R2 on for the account in the dashboard (it asks
 for a payment method; this usage stays inside the free tier) and add
-**Account · Workers R2 Storage · Edit** to the token below.
+**Account · Workers R2 Storage · Edit** to the `apply` token below.
 
 ## health's failover Worker
 
@@ -75,7 +75,7 @@ side and is the only thing that knows which that is.
 ### Setting it up
 
 1. Before the merge that creates it, add **Account · Workers Scripts · Edit** and
-   **Zone · Workers Routes · Edit** to the token below. Newer dashboards call the
+   **Zone · Workers Routes · Edit** to the `apply` token below. Newer dashboards call the
    first one **Workers Admin**; **Workers Editor** isn't enough to create a Worker.
 2. After the first apply, open **Workers & Pages → health-failover → Settings →
    Variables and Secrets** and add these with the type **Secret**. Later applies
@@ -171,12 +171,15 @@ expand into records, the bucket's jurisdiction and retention, and the Worker's
 settings. The Worker's own tests run in Cloudflare's runtime with every request
 it sends faked.
 
-The token needs **Zone · DNS · Edit** and **Zone · Zone · Read** on
-`jaywithers.uk`, **Account · Workers R2 Storage · Edit** for the backup
-bucket, and **Account · Workers Scripts · Edit** and **Zone · Workers Routes ·
-Edit** for the failover Worker. CI uses the same kind of token from the
-`CLOUDFLARE_API_TOKEN` secret on this repo's `dev` environment. There is no
-`make apply`: applies go through cd-terraform.
+There are two Cloudflare tokens, each a secret named `CLOUDFLARE_API_TOKEN`:
+
+| GitHub environment | Used by | Zone permissions on `jaywithers.uk` | Account permissions |
+| --- | --- | --- | --- |
+| `apply`, only from `main` | cd-terraform | DNS · Edit, Workers Routes · Edit, Zone · Read | Workers R2 Storage · Edit, Workers Scripts · Edit |
+| `dev` | PR plans, schedule-drift and your `.env` | DNS · Read, Workers Routes · Read, Zone · Read | Workers R2 Storage · Read, Workers Scripts · Read |
+
+A PR's plan runs the PR's own code, so its token must not be able to change
+anything. There is no `make apply`: applies go through cd-terraform.
 
 ## CI/CD
 
@@ -195,8 +198,8 @@ Each workflow is a thin caller of a shared one in
 - **manual-terraform-unlock** releases a stuck state lock: run it by hand
   with the lock ID from an "Error acquiring the state lock" message.
 
-The repo's settings, required checks, `dev` environment and state identity
-are managed by [github-repos](https://github.com/jay-withers/github-repos).
+The repo's settings, required checks, `dev` and `apply` environments and state
+identity are managed by [github-repos](https://github.com/jay-withers/github-repos).
 
 ## Drift
 
