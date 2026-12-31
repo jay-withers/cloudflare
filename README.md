@@ -150,7 +150,9 @@ unset TOKEN
 
 A drill moves only once the standby says it is ready, which needs health's
 `FAILOVER_URL` set on the standby. Until it moves, `health.jaywithers.uk`
-shows the trouble page.
+shows the trouble page, so a drill is about 3 minutes of real downtime. health's
+[runbook](https://github.com/jay-withers/health/blob/main/docs/failover-runbook.md)
+has the whole exercise.
 
 If anything was saved on Azure, go back with health's `health-failback` job,
 which copies it to Google first. A bare `activate` leaves it behind.
