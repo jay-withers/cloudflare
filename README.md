@@ -17,8 +17,8 @@ What it manages today (`terraform/environments/dev.tfvars`):
 - **Resend sending domains:** the apex, `career`, `finances`, `health` and
   `send`.
 - **The `jw-app-backups` R2 bucket** (below).
-- **The `health-failover` Worker** (below) and its two host names, which
-  Cloudflare makes DNS records for itself.
+- **The `health-failover` Worker** (below), its own host name, which Cloudflare
+  makes a DNS record for itself, and the route that puts it in front of `health`.
 
 ## First-time setup
 
@@ -57,13 +57,15 @@ side and is the only thing that knows which that is.
 - **It emails** when it moves, and once an outage if the standby isn't ready.
 - **While the active side can't be reached** people get a short page saying a
   save may not have gone through. The Worker never repeats a request.
+- **If it can't tell which side is active** it uses the last one it knew, or Google
+  if it has only just started.
 - **It changes only two things** it passes on: a redirect to the active side's own
   address, and an `Origin` naming the public one.
 
 | Host | What it is |
 | --- | --- |
 | `health-failover.jaywithers.uk` | The API below, health's `FAILOVER_URL` |
-| `health-next.jaywithers.uk` | Whichever side is active. A temporary name until `health.jaywithers.uk` moves here |
+| `health.jaywithers.uk` | Whichever side is active |
 
 | Request | What it does |
 | --- | --- |
@@ -90,6 +92,47 @@ side and is the only thing that knows which that is.
 Until `ADMIN_TOKEN` is set, every `POST` answers 503. Without the other two it
 still moves, and keeps the email until they are set.
 
+### How `health.jaywithers.uk` reaches it
+
+The name keeps its CNAME to Google, proxied, with a Worker route in front. If the
+Worker is removed or out of requests, people still reach Google.
+
+The free plan allows the account 100,000 Worker requests a day. After the first
+apply, open **jaywithers.uk → Workers Routes**, edit `health.jaywithers.uk/*` and
+set its request limit failure mode to **Fail open**: past the limit, Cloudflare
+then skips the Worker instead of showing an error. The provider can't set this, so
+check it again if the route is ever replaced.
+
+The Worker's memory of which side is active has its own limit of 100,000 a day,
+which runs out slightly sooner. The Worker then uses the last side it knew, or
+Google if it has only just started, and can't move either way until midnight UTC.
+Whichever it uses, health checks for itself which side may save, so nothing is
+lost.
+
+A second route, with no script, lets `/.well-known/acme-challenge/` past the
+Worker, for Google to renew its certificate for the name.
+
+Two zone settings under **SSL/TLS** matter here: keep the mode on **Full** (on
+Flexible, people sent past the Worker get a redirect loop) and **Always Use
+HTTPS** off (it would redirect Google's renewal check).
+
+To undo the move:
+
+1. Make Google active, with health's `health-failback` job if anything was saved
+   on Azure.
+2. Check that Google's own certificate for the name is in date. Nothing shows it
+   while the name is proxied:
+
+   ```bash
+   openssl s_client -connect ghs.googlehosted.com:443 -servername health.jaywithers.uk </dev/null \
+     | openssl x509 -noout -enddate
+   ```
+
+3. To undo it at once, switch the record to **DNS only** in the dashboard.
+4. Remove `proxied` from `CNAME health` and delete both routes. The plan deletes
+   them, so it waits for a run by hand. Don't revert the PR instead: that also
+   changes the name the Worker answers to, and people could get a 404 meanwhile.
+
 ### Drilling and moving by hand
 
 `read` keeps the token out of your shell history, and `-H @-` out of the
@@ -106,9 +149,8 @@ unset TOKEN
 ```
 
 A drill moves only once the standby says it is ready, which needs health's
-`FAILOVER_URL` set on the standby. Until it moves, `health-next` shows the
-trouble page. Sign in there with the passcode: the other sign-ins return to
-health's own address.
+`FAILOVER_URL` set on the standby. Until it moves, `health.jaywithers.uk`
+shows the trouble page.
 
 If anything was saved on Azure, go back with health's `health-failback` job,
 which copies it to Google first. A bare `activate` leaves it behind.

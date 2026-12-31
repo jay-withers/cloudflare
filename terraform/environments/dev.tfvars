@@ -10,7 +10,7 @@ custom_domain_verification_id = "B20B859F5DF077AF458A0B8D5606397C4D84E241792A593
 
 health_failover = {
   control_subdomain = "health-failover"
-  public_subdomain  = "health-next"
+  public_subdomain  = "health"
   google_origin     = "https://health-yiafuzvs7q-ew.a.run.app"
   azure_app         = "ca-health-dev"
   email_from        = "health failover <failover@jaywithers.uk>"
@@ -55,6 +55,8 @@ records = {
     type    = "CNAME"
     name    = "health"
     content = "ghs.googlehosted.com"
+    # The failover Worker's route only sees proxied traffic.
+    proxied = true
   }
   "CNAME observability-gcp" = {
     type    = "CNAME"

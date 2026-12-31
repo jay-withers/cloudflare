@@ -1,7 +1,7 @@
 import { SELF } from "cloudflare:test";
 import { expect, it, vi } from "vitest";
 
-import { emails, minutes, net, OK, post, send, status } from "./helpers.js";
+import { DOWN, emails, minutes, net, OK, post, send, status } from "./helpers.js";
 
 it("sends each request to the active side alone, control paths included", async () => {
   net.google = () => new Response("google's status page");
@@ -143,13 +143,40 @@ const UNREADABLE = /** @type {any} */ ({
   getByName: () => ({ read: () => Promise.reject(new Error("overloaded")) }),
 });
 
-it("sends nothing anywhere when it can't read which side is active", async () => {
+it("stays on the side it last read when it can't read which is active", async () => {
+  await post("activate", { side: "azure" });
+  await send("https://health.test/");
+  await send("https://health.test/", {}, { FAILOVER: UNREADABLE });
+  await post("activate", { side: "google" });
+  await send("https://health.test/");
+  await send("https://health.test/", {}, { FAILOVER: UNREADABLE });
+
+  expect(net.calls.map((call) => new URL(call.url).host)).toEqual([
+    "azure.test",
+    "azure.test",
+    "google.test",
+    "google.test",
+  ]);
+});
+
+it("sends a save once when it can't read which side is active", async () => {
+  await send("https://health.test/");
+  net.calls = [];
   const init = { method: "POST", body: "reps=5" };
   const response = await send("https://health.test/log", init, { FAILOVER: UNREADABLE });
 
+  expect(response.status).toBe(200);
+  expect(net.calls.map((call) => call.url)).toEqual(["https://google.test/log"]);
+  expect(await net.calls[0]?.text()).toBe("reps=5");
+});
+
+it("shows the trouble page when it can't read which side is active and google is down", async () => {
+  await send("https://health.test/");
+  net.google = DOWN;
+  const response = await send("https://health.test/", {}, { FAILOVER: UNREADABLE });
+
   expect(response.status).toBe(503);
   expect(await response.json()).toEqual({ detail: DETAIL });
-  expect(net.calls).toEqual([]);
 });
 
 it("shows the trouble page in a drill until the move, sending google nothing", async () => {
