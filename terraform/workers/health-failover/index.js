@@ -259,17 +259,24 @@ async function azureIsReady(env) {
   }
 }
 
+/**
+ * What this copy of the Worker last read, for when it can't: the Durable Object's free daily
+ * requests run out before the Worker's. It may be out of date, so each side also checks for
+ * itself that it may take a save.
+ * @type {Side}
+ */
+let lastActive = "google";
+
 /** @param {Request} request @param {Env} env */
 async function proxy(request, env) {
-  // The Durable Object's free daily requests run out before the Worker's. Google is then where the
-  // route's fail open sends people too, and it refuses a save unless it can confirm it may take it.
-  let state = { active: "google", drill: false };
+  let active = lastActive;
+  let drill = false;
   try {
-    state = await failoverOf(env).read();
+    ({ active, drill } = await failoverOf(env).read());
+    lastActive = active;
   } catch {
-    console.error("proxy: can't read which side is active, so using google");
+    console.error(`proxy: can't read which side is active, so using ${active}`);
   }
-  const { active, drill } = state;
   if (active === "google" && drill) return trouble(request);
   const { origin: publicOrigin, pathname, search } = new URL(request.url);
   const origin = active === "google" ? env.GOOGLE_ORIGIN : env.AZURE_ORIGIN;

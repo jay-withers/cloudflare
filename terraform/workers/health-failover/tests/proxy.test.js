@@ -143,7 +143,25 @@ const UNREADABLE = /** @type {any} */ ({
   getByName: () => ({ read: () => Promise.reject(new Error("overloaded")) }),
 });
 
-it("uses google when it can't read which side is active, sending a save once", async () => {
+it("stays on the side it last read when it can't read which is active", async () => {
+  await post("activate", { side: "azure" });
+  await send("https://health.test/");
+  await send("https://health.test/", {}, { FAILOVER: UNREADABLE });
+  await post("activate", { side: "google" });
+  await send("https://health.test/");
+  await send("https://health.test/", {}, { FAILOVER: UNREADABLE });
+
+  expect(net.calls.map((call) => new URL(call.url).host)).toEqual([
+    "azure.test",
+    "azure.test",
+    "google.test",
+    "google.test",
+  ]);
+});
+
+it("sends a save once when it can't read which side is active", async () => {
+  await send("https://health.test/");
+  net.calls = [];
   const init = { method: "POST", body: "reps=5" };
   const response = await send("https://health.test/log", init, { FAILOVER: UNREADABLE });
 
@@ -153,6 +171,7 @@ it("uses google when it can't read which side is active, sending a save once", a
 });
 
 it("shows the trouble page when it can't read which side is active and google is down", async () => {
+  await send("https://health.test/");
   net.google = DOWN;
   const response = await send("https://health.test/", {}, { FAILOVER: UNREADABLE });
 

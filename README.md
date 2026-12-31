@@ -57,7 +57,8 @@ side and is the only thing that knows which that is.
 - **It emails** when it moves, and once an outage if the standby isn't ready.
 - **While the active side can't be reached** people get a short page saying a
   save may not have gone through. The Worker never repeats a request.
-- **If it can't tell which side is active** it uses Google.
+- **If it can't tell which side is active** it uses the last one it knew, or Google
+  if it has only just started.
 - **It changes only two things** it passes on: a redirect to the active side's own
   address, and an `Origin` naming the public one.
 
@@ -103,12 +104,17 @@ then skips the Worker instead of showing an error. The provider can't set this, 
 check it again if the route is ever replaced.
 
 The Worker's memory of which side is active has its own limit of 100,000 a day,
-which runs out slightly sooner. The Worker then uses Google as well, and can't
-move to Azure until midnight UTC. Either way, once Azure has taken a save, Google
-refuses them, so nothing is lost.
+which runs out slightly sooner. The Worker then uses the last side it knew, or
+Google if it has only just started, and can't move either way until midnight UTC.
+Whichever it uses, health checks for itself which side may save, so nothing is
+lost.
 
 A second route, with no script, lets `/.well-known/acme-challenge/` past the
 Worker, for Google to renew its certificate for the name.
+
+Two zone settings under **SSL/TLS** matter here: keep the mode on **Full** (on
+Flexible, people sent past the Worker get a redirect loop) and **Always Use
+HTTPS** off (it would redirect Google's renewal check).
 
 To undo the move:
 
